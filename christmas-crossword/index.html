@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas crossword challenge</title>
+<meta name="claude:search" content="A festive Christmas crossword game for Year 9 students with ten illustrated crosswords across easy, medium and hard levels. Players pick a puzzle, type answers into the grid, check letters, use hints and earn stars, while snow falls over night-time winter scenes. Similar to a classroom crossword puzzle or word game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#0b1d3a;--red:#d42a3c;--gold:#ffcc4d;--ink:#f4f7ff;--glass:rgba(9,22,48,.72);--line:rgba(255,255,255,.18);--cell:#fdfcf7;--cellink:#14213d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+#scene{position:fixed;inset:0;z-index:0}
+#scene svg{width:100%;height:100%;display:block}
+#snow{position:fixed;inset:0;z-index:1;pointer-events:none}
+main{position:relative;z-index:2;max-width:1240px;margin:0 auto;padding:16px}
+h1,h2,.fest{font-family:"Mountains of Christmas",Georgia,serif;font-weight:700;line-height:1.05}
+h1{font-size:clamp(40px,7vw,72px);margin:12px 0 4px;color:#fff;text-shadow:0 3px 0 var(--red),0 0 24px rgba(255,204,77,.5)}
+.sub{font-size:18px;margin:0 0 20px;max-width:60ch;text-shadow:0 1px 3px #000}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px;color:#fff;background:rgba(255,255,255,.14);border:1px solid var(--line)}
+button:hover{background:rgba(255,255,255,.24)}
+button:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.go{background:var(--red);border-color:#ff6b7a}
+button.go:hover{background:#e8394c}
+button.gold{background:var(--gold);color:#3a2600;border-color:#ffe39a}
+.hidden{display:none!important}
+/* menu */
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.name{display:flex;gap:8px;align-items:center;background:var(--glass);padding:8px 12px;border-radius:14px;border:1px solid var(--line);backdrop-filter:blur(6px)}
+.name input{font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:#fff;padding:4px 10px;width:12em}
+.total{margin-inline-start:auto;background:var(--glass);padding:8px 14px;border-radius:14px;border:1px solid var(--line);font-weight:900}
+.total b{color:var(--gold);font-size:22px}
+.lvl{margin:22px 0 10px;display:flex;align-items:baseline;gap:12px}
+.lvl h2{margin:0;font-size:36px;text-shadow:0 2px 4px #000}
+.lvl span{opacity:.85;text-shadow:0 1px 3px #000}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{position:relative;text-align:left;border-radius:18px;padding:0;overflow:hidden;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(6px);display:flex;flex-direction:column;min-height:190px;transition:transform .15s}
+.card:hover{transform:translateY(-3px) rotate(-.4deg);background:var(--glass)}
+.card .art{height:96px;display:block}
+.card .art svg{width:100%;height:100%;display:block}
+.card .txt{padding:10px 14px 12px;display:flex;flex-direction:column;gap:2px}
+.card .num{font-size:13px;opacity:.8}
+.card .t{font-size:19px;font-weight:900}
+.card .st{color:var(--gold);font-size:20px;letter-spacing:2px}
+.card .tm{font-size:13px;opacity:.8}
+.tag{position:absolute;top:8px;right:8px;font-size:12px;font-weight:900;padding:2px 10px;border-radius:99px;background:#fff;color:#14213d}
+.tag.Easy{background:#8fe3a5}.tag.Medium{background:var(--gold)}.tag.Hard{background:#ff8f9b}
+/* game */
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.top h2{margin:0;font-size:clamp(30px,4.5vw,44px);text-shadow:0 2px 0 var(--red),0 2px 8px #000;flex:1 1 260px}
+.pill{background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:900;backdrop-filter:blur(6px)}
+.pill b{color:var(--gold)}
+.play{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:14px;backdrop-filter:blur(8px)}
+.cur{min-height:56px;display:flex;gap:10px;align-items:center;background:var(--red);border-radius:12px;padding:8px 14px;margin-bottom:12px;font-weight:700;font-size:17px}
+.cur b{flex:none;background:#fff;color:var(--red);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.gridwrap{display:flex;justify-content:center}
+.grid{display:grid;gap:2px;width:100%;max-width:640px;user-select:none;touch-action:manipulation}
+.c{aspect-ratio:1;position:relative;border-radius:4px}
+.c.on{background:var(--cell);color:var(--cellink);box-shadow:0 2px 0 rgba(0,0,0,.35);cursor:pointer}
+.c.on.word{background:#ffe9a8}
+.c.on.sel{background:var(--gold)}
+.c .n{position:absolute;top:1px;left:3px;font-size:clamp(8px,1.2vw,11px);font-weight:900;line-height:1;opacity:.8}
+.c .l{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:clamp(13px,2.6vw,24px);text-transform:uppercase}
+.c.bad .l{color:#c1121f}
+.c.bad{background:#ffd0d5!important}
+.c.good{background:#c9f5d3!important}
+.c.rev .l{color:#2a5bd7}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+.clues{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;position:relative}
+@media(min-width:861px){.clues{max-height:calc(100vh - 110px);overflow-y:auto;position:sticky;top:12px}}
+@media(min-width:861px) and (max-width:1100px){.clues{grid-template-columns:minmax(0,1fr)}}
+.clues h3{margin:0 0 6px;font-family:"Mountains of Christmas",serif;font-size:30px;color:var(--gold)}
+.clues ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.clues li{padding:6px 10px;border-radius:10px;cursor:pointer;display:flex;gap:8px}
+.clues li:hover{background:rgba(255,255,255,.1)}
+.clues li.act{background:var(--gold);color:#3a2600}
+.clues li.done{opacity:.55;text-decoration:line-through}
+.clues li.done.act{opacity:1}
+.clues li b{min-width:1.6em}
+.clues li .len{opacity:.7;white-space:nowrap}
+#kb{position:absolute;opacity:0;width:1px;height:1px;left:-99px;top:0;font-size:16px}
+/* modal */
+.modal{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(3,10,25,.6);padding:16px}
+.box{background:linear-gradient(160deg,#173a6b,#0b1d3a);border:2px solid var(--gold);border-radius:24px;padding:24px 28px;max-width:440px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.box h2{font-size:48px;margin:0 0 6px;color:var(--gold)}
+.big{font-size:44px;color:var(--gold);letter-spacing:6px}
+.box .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:6;background:#fff;color:#14213d;font-weight:900;padding:10px 18px;border-radius:99px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.how{margin-top:26px;font-size:15px;opacity:.9;text-shadow:0 1px 3px #000}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<canvas id="snow"></canvas>
+<main>
+  <section id="menu">
+    <h1>Christmas Crossword Challenge</h1>
+    <p class="sub">Ten festive crosswords, from warm-up to fiendish. Earn up to three stars on each one: fewer hints and checks means more stars.</p>
+    <div class="bar">
+      <label class="name">Your name <input id="pname" maxlength="24" placeholder="Type your name" autocomplete="off"></label>
+      <div class="total">Stars: <b id="tstars">0</b> / 30</div>
+    </div>
+    <div id="levels"></div>
+    <p class="how">How to play: click a square or a clue, then type. Click the same square again to switch between across and down. Arrow keys move, Backspace deletes. Your progress is saved on this device.</p>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="top">
+      <button id="back" aria-label="Back to all puzzles">&larr; All puzzles</button>
+      <h2 id="gtitle"></h2>
+      <span class="pill" id="glevel"></span>
+      <span class="pill">Time <b id="gtime">0:00</b></span>
+      <span class="pill">Hints <b id="ghints">0</b></span>
+    </div>
+    <div class="play">
+      <div class="panel">
+        <div class="cur" id="cur"></div>
+        <div class="gridwrap"><div class="grid" id="grid"></div></div>
+        <input id="kb" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Type answer">
+        <div class="tools">
+          <button id="chk">Check letters</button>
+          <button id="hint" class="gold">Hint: reveal a letter</button>
+          <button id="revw">Reveal word</button>
+          <button id="clr">Clear</button>
+        </div>
+      </div>
+      <div class="panel clues">
+        <div><h3>Across</h3><ol id="across"></ol></div>
+        <div><h3>Down</h3><ol id="down"></ol></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal hidden" id="win">
+  <div class="box">
+    <h2>Well done!</h2>
+    <p id="wname"></p>
+    <div class="big" id="wstars"></div>
+    <p id="wstat"></p>
+    <div class="row"><button id="wmenu">All puzzles</button><button class="go" id="wnext">Next puzzle</button></div>
+  </div>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const PUZZLES=[{"title":"Christmas Basics","level":"Easy","scene":"village","rows":11,"cols":11,"words":[{"clue":"Often placed on the very top of the tree","r":4,"c":0,"d":"A","n":4,"a":"UkFUUw=="},{"clue":"Wax light with a wick","r":4,"c":5,"d":"A","n":6,"a":"RUxETkFD"},{"clue":"Hung up by the fireplace to be filled","r":6,"c":3,"d":"A","n":7,"a":"R05JS0NPVFM="},{"clue":"Animals that pull the sleigh","r":8,"c":0,"d":"A","n":8,"a":"UkVFRE5JRVI="},{"clue":"Jolly man in red who delivers presents","r":0,"c":6,"d":"D","n":1,"a":"QVROQVM="},{"clue":"Santa's flying vehicle","r":2,"c":10,"d":"D","n":2,"a":"SEdJRUxT"},{"clue":"A wrapped gift","r":3,"c":3,"d":"D","n":3,"a":"VE5FU0VSUA=="},{"clue":"Shiny, sparkly strands draped on the tree","r":4,"c":1,"d":"D","n":5,"a":"TEVTTklU"},{"clue":"Small helper in the North Pole workshop","r":8,"c":6,"d":"D","n":9,"a":"RkxF"}]},{"title":"Winter Wonderland","level":"Easy","scene":"mountains","rows":11,"cols":11,"words":[{"clue":"White icy coating on grass on a cold morning","r":0,"c":2,"d":"A","n":1,"a":"VFNPUkY="},{"clue":"Severe snowstorm with strong winds","r":2,"c":0,"d":"A","n":3,"a":"RFJBWlpJTEI="},{"clue":"Gloves without separate fingers","r":4,"c":1,"d":"A","n":5,"a":"U05FVFRJTQ=="},{"clue":"Hot chocolate drink","r":6,"c":6,"d":"A","n":7,"a":"QU9DT0M="},{"clue":"Ride it down a snowy hill","r":7,"c":0,"d":"A","n":8,"a":"RUdERUxT"},{"clue":"Wrap it round your neck to keep warm","r":9,"c":5,"d":"A","n":9,"a":"RlJBQ1M="},{"clue":"Boots with blades for the ice rink","r":0,"c":5,"d":"D","n":2,"a":"U0VUQUtT"},{"clue":"Pointed spike of ice hanging from a roof","r":2,"c":2,"d":"D","n":4,"a":"RUxDSUNJ"},{"clue":"Built from snow, often with a carrot nose","r":4,"c":7,"d":"D","n":6,"a":"TkFNV09OUw=="}]},{"title":"Christmas Dinner","level":"Easy","scene":"cottage","rows":12,"cols":12,"words":[{"clue":"Pale root vegetable, often roasted with honey","r":2,"c":0,"d":"A","n":5,"a":"UElOU1JBUA=="},{"clue":"Sweet yellow sauce poured over dessert","r":4,"c":5,"d":"A","n":7,"a":"RFJBVFNVQw=="},{"clue":"Savoury mixture cooked inside or alongside the bird","r":7,"c":0,"d":"A","n":8,"a":"R05JRkZVVFM="},{"clue":"Large roast bird, the centrepiece of many dinners","r":0,"c":2,"d":"D","n":1,"a":"WUVLUlVU"},{"clue":"Small green vegetables people love or hate","r":1,"c":0,"d":"D","n":2,"a":"U1RVT1JQUw=="},{"clue":"Small sweet pastry filled with dried fruit (5,3)","r":1,"c":5,"d":"D","n":3,"a":"RUlQRUNOSU0="},{"clue":"Rich fruity dessert, sometimes set alight","r":1,"c":11,"d":"D","n":4,"a":"R05JRERVUA=="},{"clue":"Pull it with a friend for a bang and a paper hat","r":2,"c":9,"d":"D","n":6,"a":"UkVLQ0FSQw=="},{"clue":"Brown sauce poured over the roast","r":7,"c":7,"d":"D","n":9,"a":"WVZBUkc="}]},{"title":"Santa's Workshop","level":"Medium","scene":"northpole","rows":12,"cols":12,"words":[{"clue":"Santa's traditional way into a house","r":2,"c":1,"d":"A","n":4,"a":"WUVOTUlIQw=="},{"clue":"Where Santa lives (5,4)","r":4,"c":3,"d":"A","n":6,"a":"RUxPUEhUUk9O"},{"clue":"Opposite of nice on Santa's list","r":6,"c":0,"d":"A","n":8,"a":"WVRIR1VBTg=="},{"clue":"Big bag Santa carries the presents in","r":8,"c":5,"d":"A","n":9,"a":"S0NBUw=="},{"clue":"Tied in a bow on top of a present","r":11,"c":6,"d":"A","n":10,"a":"Tk9CQklS"},{"clue":"Children write one to Santa with their wish list","r":0,"c":11,"d":"D","n":1,"a":"UkVUVEVM"},{"clue":"Time when Christmas Eve turns into Christmas Day","r":1,"c":3,"d":"D","n":2,"a":"VEhHSU5ESU0="},{"clue":"Reindeer with a very shiny nose","r":1,"c":9,"d":"D","n":3,"a":"SFBMT0RVUg=="},{"clue":"Paper used to cover gifts","r":4,"c":1,"d":"D","n":5,"a":"R05JUFBBUlc="},{"clue":"Job of many of the elves (3,5)","r":4,"c":6,"d":"D","n":7,"a":"UkVLQU1ZT1Q="}]},{"title":"Christmas Around the World","level":"Medium","scene":"globe","rows":12,"cols":12,"words":[{"clue":"Children here receive gifts from Pere Noel","r":1,"c":6,"d":"A","n":3,"a":"RUNOQVJG"},{"clue":"Sinterklaas arrives here by steamboat","r":6,"c":1,"d":"A","n":7,"a":"U0ROQUxSRUhURU4="},{"clue":"Las Posadas processions and pinatas come from here","r":8,"c":5,"d":"A","n":9,"a":"T0NJWEVN"},{"clue":"Sends a giant tree to Trafalgar Square every year","r":11,"c":0,"d":"A","n":10,"a":"WUFXUk9O"},{"clue":"Thirteen mischievous Yule Lads visit children here","r":0,"c":10,"d":"D","n":1,"a":"RE5BTEVDSQ=="},{"clue":"St Lucia's Day on 13th December is celebrated with candle crowns here","r":1,"c":1,"d":"D","n":2,"a":"TkVERVdT"},{"clue":"Christmas here is in summer, often celebrated on the beach","r":1,"c":8,"d":"D","n":4,"a":"QUlMQVJUU1VB"},{"clue":"La Befana, a kind witch, brings gifts here on 5th January","r":5,"c":3,"d":"D","n":5,"a":"WUxBVEk="},{"clue":"Country where the Christmas tree tradition is said to have started","r":5,"c":5,"d":"D","n":6,"a":"WU5BTVJFRw=="},{"clue":"Fried chicken is a popular Christmas meal in this country","r":7,"c":0,"d":"D","n":8,"a":"TkFQQUo="}]},{"title":"Carols and Songs","level":"Medium","scene":"church","rows":11,"cols":12,"words":[{"clue":"I'm dreaming of a ____ Christmas","r":1,"c":7,"d":"A","n":2,"a":"RVRJSFc="},{"clue":"A group of singers, often in a church","r":3,"c":0,"d":"A","n":4,"a":"UklPSEM="},{"clue":"O Little Town of ____","r":5,"c":2,"d":"A","n":5,"a":"TUVIRUxIVEVC"},{"clue":"The ____ and the Ivy","r":7,"c":5,"d":"A","n":6,"a":"WUxMT0g="},{"clue":"____ the Snowman","r":9,"c":4,"d":"A","n":7,"a":"WVRTT1JG"},{"clue":"____ Bells, jingle all the way","r":0,"c":9,"d":"D","n":1,"a":"RUxHTklK"},{"clue":"Good King ____ looked out","r":1,"c":7,"d":"D","n":2,"a":"U0FMU0VDTkVX"},{"clue":"____ Night, holy night","r":2,"c":3,"d":"D","n":3,"a":"VE5FTElT"},{"clue":"A festive song sung from door to door","r":3,"c":0,"d":"D","n":4,"a":"TE9SQUM="},{"clue":"____! The Herald Angels Sing","r":7,"c":5,"d":"D","n":6,"a":"S1JBSA=="}]},{"title":"Christmas Science","level":"Medium","scene":"lab","rows":15,"cols":14,"words":[{"clue":"Zero degrees Celsius is the ____ point of water","r":4,"c":3,"d":"A","n":3,"a":"R05JWkVFUkY="},{"clue":"Material that reduces heat loss, like a cosy jumper","r":6,"c":1,"d":"A","n":5,"a":"Tk9JVEFMVVNOSQ=="},{"clue":"Force that slows the sleigh on the snow","r":8,"c":0,"d":"A","n":6,"a":"Tk9JVENJUkY="},{"clue":"Cold, treeless biome where reindeer live","r":10,"c":1,"d":"A","n":8,"a":"QVJETlVU"},{"clue":"Dangerously low body temperature","r":12,"c":0,"d":"A","n":9,"a":"QUlNUkVIVE9QWUg="},{"clue":"Every snowflake is an ice ____ with six sides","r":14,"c":7,"d":"A","n":10,"a":"TEFUU1lSQw=="},{"clue":"Six-sided shape found in snowflakes","r":0,"c":10,"d":"D","n":1,"a":"Tk9HQVhFSA=="},{"clue":"Fairy lights need a complete one to work","r":2,"c":4,"d":"D","n":2,"a":"VElVQ1JJQw=="},{"clue":"What water does when it turns into vapour","r":4,"c":6,"d":"D","n":4,"a":"RVRBUk9QQVZF"},{"clue":"Force that pulls Santa down the chimney","r":8,"c":9,"d":"D","n":7,"a":"WVRJVkFSRw=="}]},{"title":"History and Traditions","level":"Hard","scene":"castle","rows":15,"cols":14,"words":[{"clue":"Era when Christmas cards and crackers became popular in Britain","r":2,"c":4,"d":"A","n":4,"a":"U05BSVJPVENJVg=="},{"clue":"Aromatic resin, a gift of the Magi","r":5,"c":2,"d":"A","n":5,"a":"RVNORUNOSUtOQVJG"},{"clue":"Roman winter festival of feasting and gift giving","r":8,"c":2,"d":"A","n":9,"a":"QUlMQU5SVVRBUw=="},{"clue":"Play or scene showing the birth of Jesus","r":12,"c":0,"d":"A","n":11,"a":"WVRJVklUQU4="},{"clue":"Feast on 6th January, the twelfth night","r":14,"c":5,"d":"A","n":12,"a":"WU5BSFBJUEU="},{"clue":"Red-leafed plant popular at Christmas, from Mexico","r":0,"c":10,"d":"D","n":1,"a":"QUlUVEVTTklPUA=="},{"clue":"Plant you might be kissed under","r":0,"c":13,"d":"D","n":2,"a":"RU9URUxUU0lN"},{"clue":"26th December in the UK (6,3)","r":1,"c":8,"d":"D","n":3,"a":"WUFER05JWE9C"},{"clue":"Old tradition of drinking and singing good health to neighbours","r":7,"c":3,"d":"D","n":6,"a":"TElBU1NBVw=="},{"clue":"Old word for the Christmas season","r":7,"c":5,"d":"D","n":7,"a":"RURJVEVMVVk="},{"clue":"Period of four weeks of waiting before Christmas","r":8,"c":0,"d":"D","n":8,"a":"VE5FVkRB"},{"clue":"Third gift of the Wise Men","r":10,"c":9,"d":"D","n":10,"a":"SFJSWU0="}]},{"title":"Winter Wildlife","level":"Hard","scene":"forest","rows":14,"cols":15,"words":[{"clue":"Flightless bird of the Antarctic","r":2,"c":8,"d":"A","n":5,"a":"TklVR05FUA=="},{"clue":"Tusked Arctic sea mammal","r":3,"c":1,"d":"A","n":6,"a":"U1VSTEFX"},{"clue":"Largest land carnivore, hunts on sea ice (5,4)","r":5,"c":0,"d":"A","n":7,"a":"UkFFQlJBTE9Q"},{"clue":"Its coat turns white in winter (6,3)","r":7,"c":4,"d":"A","n":8,"a":"WE9GQ0lUQ1JB"},{"clue":"Sleep through the winter, like a hedgehog","r":9,"c":2,"d":"A","n":10,"a":"RVRBTlJFQklI"},{"clue":"Red-breasted bird seen on many Christmas cards","r":12,"c":5,"d":"A","n":11,"a":"TklCT1I="},{"clue":"Large white bird of prey of the Arctic (5,3)","r":0,"c":1,"d":"D","n":1,"a":"TFdPWVdPTlM="},{"clue":"Seasonal journey animals make to warmer places","r":0,"c":11,"d":"D","n":2,"a":"Tk9JVEFSR0lN"},{"clue":"Thick fat that keeps seals warm","r":1,"c":5,"d":"D","n":3,"a":"UkVCQlVMQg=="},{"clue":"Branching bony growths on a reindeer's head","r":1,"c":14,"d":"D","n":4,"a":"U1JFTFROQQ=="},{"clue":"Grouse-like bird that turns white in winter","r":2,"c":8,"d":"D","n":5,"a":"TkFHSU1SQVRQ"},{"clue":"North American name for reindeer","r":7,"c":6,"d":"D","n":9,"a":"VU9CSVJBQw=="}]},{"title":"Festive Computing Challenge","level":"Hard","scene":"aurora","rows":14,"cols":15,"words":[{"clue":"Secret word to log in, never write it on a gift tag","r":0,"c":0,"d":"A","n":1,"a":"RFJPV1NTQVA="},{"clue":"Bubble or merge, used to put the gift list in order","r":2,"c":4,"d":"A","n":3,"a":"R05JVFJPUw=="},{"clue":"Named storage location whose value can change, like presents_left","r":5,"c":6,"d":"A","n":6,"a":"RUxCQUlSQVY="},{"clue":"Repeating steps in a loop, like wrapping present after present","r":7,"c":5,"d":"A","n":8,"a":"Tk9JVEFSRVRJ"},{"clue":"Device that directs data packets, like Santa directing deliveries","r":8,"c":0,"d":"A","n":9,"a":"UkVUVU9S"},{"clue":"Scrambling a message so only the elf with the key can read it","r":9,"c":5,"d":"A","n":10,"a":"Tk9JVFBZUkNORQ=="},{"clue":"IF naughty THEN coal: this programming construct","r":13,"c":3,"d":"A","n":11,"a":"Tk9JVENFTEVT"},{"clue":"Smallest dot of colour on a screen","r":0,"c":0,"d":"D","n":1,"a":"TEVYSVA="},{"clue":"Organised store of data, like the naughty or nice list","r":0,"c":7,"d":"D","n":2,"a":"RVNBQkFUQUQ="},{"clue":"Number system of 1s and 0s","r":4,"c":9,"d":"D","n":4,"a":"WVJBTklC"},{"clue":"Step by step instructions, like Santa's route plan","r":4,"c":12,"d":"D","n":5,"a":"TUhUSVJPR0xB"},{"clue":"Protects the workshop network from unwanted traffic","r":6,"c":5,"d":"D","n":7,"a":"TExBV0VSSUY="}]}];
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('xmasxw_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('xmasxw_'+k,JSON.stringify(v))}catch(e){}}};
+PUZZLES.forEach(p=>p.words.forEach(w=>{w.word=[...atob(w.a)].reverse().join('');w.len=w.word.length}));
+
+/* ---------- illustrated scenes (SVG) ---------- */
+const W=1600,H=900;
+let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const stars=(n,h)=>{let s='';for(let i=0;i<n;i++){const r=rnd()*1.6+.4;s+=`<circle cx="${rnd()*W}" cy="${rnd()*h}" r="${r}" fill="#fff" opacity="${.4+rnd()*.6}"/>`}return s};
+const moon=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r*2.4}" fill="#fff6d6" opacity=".12"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff6d6"/><circle cx="${x+r*.35}" cy="${y-r*.2}" r="${r*.18}" fill="#efe3b8"/><circle cx="${x-r*.3}" cy="${y+r*.3}" r="${r*.12}" fill="#efe3b8"/>`;
+const sky=(id,a,b,c)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>`;
+const hills=(y,amp,col,n=5)=>{let d=`M0 ${H} L0 ${y}`;const step=W/n;for(let i=0;i<n;i++){const x=i*step;d+=` Q${x+step/2} ${y-amp*(.5+rnd())} ${x+step} ${y+(rnd()-.5)*amp*.4}`}return `<path d="${d} L${W} ${H}Z" fill="${col}"/>`};
+const mountains=(base,col,cap,n)=>{let s='';for(let i=0;i<n;i++){const x=i*W/(n-1)+(rnd()-.5)*120,h=180+rnd()*260,w=h*1.3;s+=`<path d="M${x-w} ${base} L${x} ${base-h} L${x+w} ${base}Z" fill="${col}"/><path d="M${x-h*.32} ${base-h*.75} L${x} ${base-h} L${x+h*.32} ${base-h*.75} L${x+h*.16} ${base-h*.7} L${x} ${base-h*.78} L${x-h*.14} ${base-h*.69}Z" fill="${cap}"/>`}return s};
+const pine=(x,y,s,col='#0f3b2e',snow='#e8f1ff')=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="-12" width="10" height="16" fill="#3b2516"/><path d="M0 -150 L42 -60 L24 -60 L58 -12 L-58 -12 L-24 -60 L-42 -60Z" fill="${col}"/><path d="M0 -150 L18 -112 L6 -118 L0 -108 L-7 -118 L-18 -112Z M-24 -60 L-6 -66 L10 -58 L24 -60 L14 -70 L-14 -70Z" fill="${snow}" opacity=".9"/></g>`;
+const forest=(y,n,s0,col)=>{let r='';for(let i=0;i<n;i++)r+=pine(rnd()*W,y+rnd()*30,s0*(.6+rnd()*.6),col);return r};
+const house=(x,y,w,h,col)=>{const win=(wx,wy)=>`<rect x="${wx}" y="${wy}" width="${w*.18}" height="${h*.26}" fill="#ffd56b"/><rect x="${wx-4}" y="${wy-4}" width="${w*.18+8}" height="${h*.26+8}" fill="#ffd56b" opacity=".25"/>`;return `<g><rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${col}"/><rect x="${x+w*.7}" y="${y-h-h*.55}" width="${w*.12}" height="${h*.4}" fill="#4a2c2a"/><path d="M${x-w*.1} ${y-h} L${x+w/2} ${y-h-h*.6} L${x+w*1.1} ${y-h}Z" fill="#7a2e2e"/><path d="M${x-w*.12} ${y-h+2} L${x+w/2} ${y-h-h*.62} L${x+w*1.12} ${y-h+2} L${x+w} ${y-h+10} L${x+w/2} ${y-h-h*.5} L${x} ${y-h+10}Z" fill="#f4f8ff"/>${win(x+w*.15,y-h*.75)}${win(x+w*.62,y-h*.75)}<rect x="${x+w*.4}" y="${y-h*.45}" width="${w*.2}" height="${h*.45}" fill="#5a1f1f"/></g>`};
+const aurora=(y)=>{let s='<defs><linearGradient id="au" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cffc4" stop-opacity="0"/><stop offset=".5" stop-color="#5dffb0" stop-opacity=".55"/><stop offset="1" stop-color="#3ad1ff" stop-opacity="0"/></linearGradient></defs>';for(let k=0;k<3;k++){let d=`M0 ${y+k*60}`;for(let i=0;i<=8;i++)d+=` Q${i*200+100} ${y+k*60+(rnd()-.5)*220} ${i*200+200} ${y+k*60+(rnd()-.5)*80}`;d+=` L${W} ${y+k*60+200} L0 ${y+k*60+200}Z`;s+=`<path d="${d}" fill="url(#au)" opacity="${.7-k*.15}"/>`}return s};
+const flake=(x,y,r,o)=>{let s=`<g transform="translate(${x} ${y})" stroke="#dff3ff" stroke-width="${r/10}" stroke-linecap="round" opacity="${o}" fill="none">`;for(let a=0;a<6;a++){s+=`<g transform="rotate(${a*60})"><path d="M0 0 L0 ${-r} M0 ${-r*.55} L${r*.22} ${-r*.75} M0 ${-r*.55} L${-r*.22} ${-r*.75} M0 ${-r*.3} L${r*.16} ${-r*.45} M0 ${-r*.3} L${-r*.16} ${-r*.45}"/></g>`}return s+'</g>'};
+const church=(x,y)=>`<g fill="#1d2440"><rect x="${x}" y="${y-220}" width="300" height="220"/><path d="M${x-20} ${y-220} L${x+150} ${y-330} L${x+320} ${y-220}Z"/><rect x="${x+230}" y="${y-420}" width="80" height="420"/><path d="M${x+220} ${y-420} L${x+270} ${y-560} L${x+320} ${y-420}Z"/></g><path d="M${x+262} ${y-600} h16 M${x+270} ${y-610} v30" stroke="#ffd56b" stroke-width="5"/>${[0,1,2].map(i=>`<path d="M${x+40+i*70} ${y-60} v-80 a25 25 0 0 1 50 0 v80Z" fill="#ffcf5a"/>`).join('')}<circle cx="${x+270}" cy="${y-340}" r="22" fill="#ffcf5a"/><path d="M${x+120} ${y} v-60 a30 30 0 0 1 60 0 v60Z" fill="#5a2a1a"/>`;
+const castle=(x,y)=>{const t=(tx,w,h)=>`<rect x="${tx}" y="${y-h}" width="${w}" height="${h}"/>${[0,1,2,3].map(i=>`<rect x="${tx+i*w/3.5}" y="${y-h-22}" width="${w/7}" height="22"/>`).join('')}`;return `<g fill="#191d36">${t(x,120,380)}${t(x+120,320,240)}${t(x+440,120,380)}${t(x+220,120,470)}<path d="M${x+280} ${y-470-22} v-80" stroke="#191d36" stroke-width="6"/></g><path d="M${x+283} ${y-570} l60 16 l-60 16Z" fill="#d42a3c"/>${[[40,300],[480,300],[260,380],[260,300],[200,170],[360,170]].map(([a,b])=>`<rect x="${x+a}" y="${y-b}" width="22" height="40" rx="11" fill="#ffcf5a"/>`).join('')}<path d="M${x+250} ${y} v-90 a30 30 0 0 1 60 0 v90Z" fill="#3a2316"/>`};
+const skyline=(y)=>{let s='<g fill="#16203f">';let x=0;while(x<W){const w=60+rnd()*110,h=120+rnd()*260;s+=`<rect x="${x}" y="${y-h}" width="${w}" height="${h}"/>`;if(rnd()>.6)s+=`<path d="M${x} ${y-h} L${x+w/2} ${y-h-60} L${x+w} ${y-h}Z"/>`;for(let wy=y-h+20;wy<y-20;wy+=34)for(let wx=x+12;wx<x+w-18;wx+=26)if(rnd()>.55)s+=`<rect x="${wx}" y="${wy}" width="12" height="16" fill="#ffd56b" opacity="${.5+rnd()*.5}"/>`;x+=w+4}s+='</g>';let d='M0 '+(y-300);for(let i=1;i<=8;i++)d+=` Q${i*200-100} ${y-240+(i%2)*30} ${i*200} ${y-300+(rnd()-.5)*40}`;s+=`<path d="${d}" stroke="#ffe8a3" stroke-width="2" fill="none" opacity=".7"/>`;for(let i=0;i<40;i++){const cx=i*40+20;s+=`<circle cx="${cx}" cy="${y-275+Math.sin(i)*14}" r="5" fill="${['#ff5a6e','#ffd56b','#7cffc4','#6bb6ff'][i%4]}"/>`}return s};
+const workshop=(x,y)=>`${house(x,y,360,200,'#6b2a2a')}<rect x="${x+420}" y="${y-300}" width="18" height="300" fill="#fff"/>${[0,1,2,3,4,5,6].map(i=>`<rect x="${x+420}" y="${y-290+i*42}" width="18" height="18" fill="#d42a3c"/>`).join('')}<circle cx="${x+429}" cy="${y-308}" r="16" fill="#ffd56b"/>${[0,1,2].map(i=>`<rect x="${x+500+i*70}" y="${y-60-i*8}" width="54" height="${60+i*8}" fill="${['#d42a3c','#2a7fd4','#2aa85a'][i]}"/><rect x="${x+522+i*70}" y="${y-60-i*8}" width="10" height="${60+i*8}" fill="#ffd56b"/>`).join('')}`;
+const snowGround=y=>hills(y,40,'#dbe7fb',6)+hills(y+40,30,'#f2f7ff',5);
+const SCENES={
+ village(){return sky('g1','#0a1633','#1c3a6e','#4b6aa8')+stars(160,500)+moon(1300,170,60)+mountains(720,'#2b4579','#cfe0ff',6)+snowGround(700)+house(180,800,240,160,'#8a3b2c')+house(520,780,200,140,'#3b5a8a')+house(1050,810,260,170,'#5a3b6b')+pine(820,820,1.4)+pine(940,800,1)+pine(1420,830,1.6)+pine(80,840,1.1)},
+ mountains(){return sky('g2','#3a1d5c','#b0507a','#ffb38a')+stars(60,300)+mountains(760,'#4b3b7a','#ffe9f0',7)+mountains(820,'#2d2a5c','#f2e4ff',6)+snowGround(780)+forest(860,18,1,'#163a3a')},
+ cottage(){return sky('g3','#1a1440','#4a2c6e','#c86b6b')+stars(100,400)+moon(250,160,50)+hills(700,80,'#2a2350')+snowGround(740)+house(620,830,380,240,'#9b4a2a')+`<g opacity=".5" fill="#ddd">${[0,1,2,3].map(i=>`<circle cx="${910+i*24}" cy="${470-i*55}" r="${18+i*8}"/>`).join('')}</g>`+pine(400,840,1.8)+pine(1180,850,2)+pine(1350,830,1.3)+pine(250,860,1.2)},
+ northpole(){return sky('g4','#020a1f','#0b2347','#1c4a6e')+stars(220,600)+aurora(120)+snowGround(720)+workshop(380,820)+pine(150,840,1.5)+pine(1400,840,1.7)+pine(1300,860,1.1)},
+ globe(){return sky('g5','#0c1236','#2a2c6e','#6a4a8e')+stars(160,400)+moon(1350,150,45)+skyline(860)+hills(860,10,'#e6eefc',4)},
+ church(){return sky('g6','#071028','#18305e','#3c5c96')+stars(200,520)+moon(260,180,55)+hills(760,70,'#22335e')+snowGround(780)+church(620,840)+pine(450,850,1.3)+pine(1100,860,1.5)+pine(1250,840,1.1)},
+ lab(){return sky('g7','#0b1640','#24407a','#59a0c8')+stars(80,500)+[...Array(14)].map(()=>flake(rnd()*W,rnd()*H*.8,30+rnd()*90,.25+rnd()*.5)).join('')+snowGround(790)},
+ castle(){return sky('g8','#140a26','#3a1d4a','#8a4a5e')+stars(180,500)+moon(1250,200,70)+mountains(760,'#2a1d40','#e8dcff',5)+snowGround(780)+castle(520,840)+pine(250,860,1.3)+pine(1300,860,1.4)},
+ forest(){return sky('g9','#051a1e','#0e3a40','#2c6e6a')+stars(120,400)+moon(800,170,55)+forest(620,30,1.2,'#0c2a2a')+snowGround(740)+forest(900,26,1.6,'#0f3b2e')},
+ aurora(){return sky('g10','#01040f','#06173a','#0f3b5e')+stars(260,650)+aurora(80)+aurora(220)+mountains(780,'#0c1f3a','#cfe8ff',6)+snowGround(790)+forest(890,12,1,'#0a2a2a')}
+};
+const sceneSVG=(name,s=7)=>{seed=s;return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${SCENES[name]()}</svg>`};
+const setScene=n=>{$('scene').innerHTML=sceneSVG(n)};
+
+/* ---------- snow ---------- */
+const cv=$('snow'),cx=cv.getContext('2d');let flakes=[];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sizeSnow(){cv.width=innerWidth;cv.height=innerHeight;const n=Math.min(260,Math.round(innerWidth*innerHeight/7000));flakes=[...Array(n)].map(()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*3+1,v:Math.random()*.8+.4,w:Math.random()*Math.PI*2}))}
+function tick(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(255,255,255,.85)';for(const f of flakes){f.y+=f.v*f.r*.6;f.w+=.01;f.x+=Math.sin(f.w)*.6;if(f.y>cv.height+5){f.y=-5;f.x=Math.random()*cv.width}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}if(!reduce)requestAnimationFrame(tick)}
+addEventListener('resize',sizeSnow);sizeSnow();tick();
+
+/* ---------- menu ---------- */
+const LEVELS=[['Easy','Warm up with festive favourites'],['Medium','Trickier themes, longer words'],['Hard','Big grids for crossword champions']];
+let progress=store.get('progress',{});
+$('pname').value=store.get('name','');
+$('pname').addEventListener('input',e=>store.set('name',e.target.value));
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function renderMenu(){
+  setScene('village');
+  let total=0;
+  $('levels').innerHTML=LEVELS.map(([lv,desc])=>`<div class="lvl"><h2>${lv}</h2><span>${desc}</span></div><div class="cards">`+
+    PUZZLES.map((p,i)=>[p,i]).filter(([p])=>p.level===lv).map(([p,i])=>{const pr=progress[i];if(pr)total+=pr.stars;
+      return `<button class="card" data-i="${i}"><span class="art">${sceneSVG(p.scene,3)}</span><span class="tag ${lv}">${lv}</span><span class="txt"><span class="num">Crossword ${i+1} &middot; ${p.words.length} clues</span><span class="t">${p.title}</span><span class="st">${pr?'★'.repeat(pr.stars)+'☆'.repeat(3-pr.stars):'☆☆☆'}</span><span class="tm">${pr?'Best time '+fmt(pr.time):'Not started'}</span></span></button>`}).join('')+'</div>').join('');
+  $('tstars').textContent=total;
+  document.querySelectorAll('.card').forEach(b=>b.onclick=()=>start(+b.dataset.i));
+}
+
+/* ---------- game ---------- */
+let P,PI,cells,fill,dir,sel,timer,secs,hints,checks,revealed,done;
+function start(i){
+  PI=i;P=PUZZLES[i];setScene(P.scene);
+  $('menu').classList.add('hidden');$('game').classList.remove('hidden');
+  $('gtitle').textContent=`${i+1}. ${P.title}`;$('glevel').textContent=P.level;
+  cells={};P.words.forEach((w,wi)=>{for(let k=0;k<w.len;k++){const r=w.r+(w.d==='D'?k:0),c=w.c+(w.d==='A'?k:0),key=r+','+c;(cells[key]??={r,c,ch:w.word[k],words:[]}).words.push(wi)}});
+  const saved=store.get('state'+i,null);
+  fill=saved?.fill||{};revealed=saved?.rev||{};secs=saved?.secs||0;hints=saved?.hints||0;checks=saved?.checks||0;done=false;
+  const g=$('grid');g.style.gridTemplateColumns=`repeat(${P.cols},minmax(0,1fr))`;
+  let html='';for(let r=0;r<P.rows;r++)for(let c=0;c<P.cols;c++){const k=r+','+c,cl=cells[k];
+    if(!cl){html+='<div class="c"></div>';continue}
+    const st=P.words.find(w=>w.r===r&&w.c===c);html+=`<div class="c on" data-k="${k}">${st?`<span class="n">${st.n}</span>`:''}<span class="l"></span></div>`}
+  g.innerHTML=html;
+  g.querySelectorAll('.c.on').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();const k=el.dataset.k;if(sel===k&&cells[k].words.length>1)dir=dir==='A'?'D':'A';else{sel=k;const ws=cells[k].words.map(x=>P.words[x].d);if(!ws.includes(dir))dir=ws[0]}draw();focusKb()}));
+  const li=d=>P.words.map((w,wi)=>[w,wi]).filter(([w])=>w.d===d).map(([w,wi])=>`<li data-w="${wi}"><b>${w.n}</b><span>${w.clue} <span class="len">(${w.len})</span></span></li>`).join('');
+  $('across').innerHTML=li('A');$('down').innerHTML=li('D');
+  document.querySelectorAll('.clues li').forEach(l=>l.onclick=()=>{const w=P.words[+l.dataset.w];dir=w.d;sel=firstEmpty(w);draw();focusKb()});
+  const w0=P.words[0];dir=w0.d;sel=w0.r+','+w0.c;
+  clearInterval(timer);timer=setInterval(()=>{if(!done&&!document.hidden){secs++;$('gtime').textContent=fmt(secs);if(secs%5===0)save()}},1000);
+  $('gtime').textContent=fmt(secs);draw();
+  if(isComplete())finish(true);
+}
+const keyOf=(w,k)=>(w.r+(w.d==='D'?k:0))+','+(w.c+(w.d==='A'?k:0));
+const curWord=()=>{const ws=cells[sel].words;return ws.find(x=>P.words[x].d===dir)??ws[0]};
+function firstEmpty(w){for(let k=0;k<w.len;k++)if(!fill[keyOf(w,k)])return keyOf(w,k);return keyOf(w,0)}
+function save(){store.set('state'+PI,{fill,rev:revealed,secs,hints,checks})}
+function draw(){
+  const wi=curWord(),w=P.words[wi];dir=w.d;
+  const inWord=new Set([...Array(w.len)].map((_,k)=>keyOf(w,k)));
+  document.querySelectorAll('#grid .c.on').forEach(el=>{const k=el.dataset.k;el.classList.toggle('sel',k===sel);el.classList.toggle('word',inWord.has(k)&&k!==sel);el.classList.toggle('rev',!!revealed[k]);el.querySelector('.l').textContent=fill[k]||''});
+  document.querySelectorAll('.clues li').forEach(l=>{const x=+l.dataset.w,ww=P.words[x];l.classList.toggle('act',x===wi);l.classList.toggle('done',[...Array(ww.len)].every((_,k)=>fill[keyOf(ww,k)]))});
+  $('cur').innerHTML=`<b>${w.n} ${w.d==='A'?'Across':'Down'}</b><span></span>`;$('cur').querySelector('span').textContent=`${w.clue} (${w.len})`;
+  $('ghints').textContent=hints;
+  const act=document.querySelector('.clues li.act');const pn=document.querySelector('.clues');if(act&&matchMedia('(min-width:861px)').matches){const top=act.offsetTop-pn.clientHeight/2;pn.scrollTo({top,behavior:'smooth'})}
+}
+function move(step){const w=P.words[curWord()];const ks=[...Array(w.len)].map((_,k)=>keyOf(w,k));const i=ks.indexOf(sel)+step;if(i>=0&&i<ks.length)sel=ks[i]}
+function arrow(dr,dc,d){if(dir!==d&&cells[sel].words.some(x=>P.words[x].d===d)){dir=d;return}let [r,c]=sel.split(',').map(Number);for(let s=0;s<20;s++){r+=dr;c+=dc;if(r<0||c<0||r>=P.rows||c>=P.cols)return;if(cells[r+','+c]){sel=r+','+c;if(!cells[sel].words.some(x=>P.words[x].d===dir))dir=P.words[cells[sel].words[0]].d;return}}}
+function typeLetter(ch){if(done)return;clearMarks();if(!revealed[sel])fill[sel]=ch;move(1);draw();save();if(isComplete())finish()}
+function back(){if(done)return;clearMarks();if(fill[sel]&&!revealed[sel]){delete fill[sel]}else{move(-1);if(!revealed[sel])delete fill[sel]}draw();save()}
+function nextWord(step){const order=P.words.map((_,i)=>i);let i=order.indexOf(curWord())+step;i=(i+order.length)%order.length;const w=P.words[i];dir=w.d;sel=firstEmpty(w);draw()}
+function key(e){
+  if($('game').classList.contains('hidden')||!$('win').classList.contains('hidden'))return;
+  if(e.target.id==='pname')return;
+  const k=e.key;
+  if(/^[a-zA-Z]$/.test(k)){e.preventDefault();typeLetter(k.toUpperCase())}
+  else if(k==='Backspace'||k==='Delete'){e.preventDefault();back()}
+  else if(k==='ArrowRight'){e.preventDefault();arrow(0,1,'A');draw()}
+  else if(k==='ArrowLeft'){e.preventDefault();arrow(0,-1,'A');draw()}
+  else if(k==='ArrowDown'){e.preventDefault();arrow(1,0,'D');draw()}
+  else if(k==='ArrowUp'){e.preventDefault();arrow(-1,0,'D');draw()}
+  else if(k==='Tab'||k==='Enter'){e.preventDefault();nextWord(e.shiftKey?-1:1)}
+  else if(k===' '){e.preventDefault();if(cells[sel].words.length>1){dir=dir==='A'?'D':'A';draw()}}
+}
+addEventListener('keydown',key);
+/* mobile keyboard: hidden input */
+const kb=$('kb');
+function focusKb(){if(matchMedia('(pointer:coarse)').matches){kb.value='';kb.focus({preventScroll:true})}}
+kb.addEventListener('input',()=>{const v=kb.value.replace(/[^a-z]/gi,'');if(v)typeLetter(v.slice(-1).toUpperCase());kb.value=''});
+kb.addEventListener('keydown',e=>{if(e.key==='Backspace'){e.preventDefault();e.stopPropagation();back()}});
+function clearMarks(){document.querySelectorAll('#grid .bad,#grid .good').forEach(el=>el.classList.remove('bad','good'))}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.add('hidden'),2200)}
+$('chk').onclick=()=>{if(done)return;checks++;let wrong=0,right=0;document.querySelectorAll('#grid .c.on').forEach(el=>{const k=el.dataset.k;if(!fill[k])return;if(fill[k]===cells[k].ch){el.classList.add('good');right++}else{el.classList.add('bad');wrong++}});save();toast(wrong?`${wrong} letter${wrong>1?'s':''} to fix. ${right} correct.`:right?'Everything so far is correct!':'Type some letters first.')};
+$('hint').onclick=()=>{if(done)return;const w=P.words[curWord()];let k=[...Array(w.len)].map((_,i)=>keyOf(w,i)).find(k=>fill[k]!==cells[k].ch);if(!k){toast('That word is already right.');return}fill[k]=cells[k].ch;revealed[k]=1;hints++;sel=k;clearMarks();draw();save();if(isComplete())finish()};
+$('revw').onclick=()=>{if(done)return;const w=P.words[curWord()];let n=0;for(let i=0;i<w.len;i++){const k=keyOf(w,i);if(fill[k]!==cells[k].ch){fill[k]=cells[k].ch;revealed[k]=1;n++}}if(!n){toast('That word is already right.');return}hints+=n;clearMarks();draw();save();if(isComplete())finish()};
+$('clr').onclick=()=>{if(done)return;for(const k in fill)if(!revealed[k])delete fill[k];clearMarks();draw();save();toast('Cleared your letters.')};
+const isComplete=()=>Object.keys(cells).every(k=>fill[k]===cells[k].ch);
+function finish(already){
+  done=true;clearInterval(timer);
+  const stars=hints===0&&checks<=1?3:hints<=3?2:1;
+  const old=progress[PI];
+  if(!already){progress[PI]=!old||stars>old.stars?{stars,time:secs}:stars===old.stars?{stars,time:Math.min(secs,old.time)}:old;store.set('progress',progress);store.set('state'+PI,null)}
+  document.querySelectorAll('#grid .c.on').forEach(el=>el.classList.add('good'));
+  const nm=$('pname').value.trim();
+  $('wname').textContent=(nm?nm+', you':'You')+` completed ${P.title}!`;
+  $('wstars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  $('wstat').textContent=`Time ${fmt(secs)} · ${hints} hint${hints===1?'':'s'} · ${checks} check${checks===1?'':'s'}`+(stars<3?'. Replay with no hints and at most one check for 3 stars.':'. Perfect!');
+  $('wnext').classList.toggle('hidden',PI>=PUZZLES.length-1);
+  $('win').classList.remove('hidden');burst();
+}
+function burst(){if(reduce)return;for(let i=0;i<120;i++)flakes.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight/3,r:Math.random()*4+2,v:Math.random()*1.5+.3,w:Math.random()*7,c:1});setTimeout(sizeSnow,6000)}
+function toMenu(){clearInterval(timer);if(!done)save();$('win').classList.add('hidden');$('game').classList.add('hidden');$('menu').classList.remove('hidden');renderMenu();scrollTo(0,0)}
+$('back').onclick=toMenu;$('wmenu').onclick=toMenu;
+$('wnext').onclick=()=>{$('win').classList.add('hidden');start(PI+1);scrollTo(0,0)};
+renderMenu();
+}
+</script>
+</body>
+</html>
